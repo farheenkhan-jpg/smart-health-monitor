@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Health Monitoring</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f1e;
+    --bg2: #0f1629;
+    --bg3: #131d35;
+    --card: #141e38;
+    --card2: #192346;
+    --border: rgba(99,179,255,0.12);
+    --border2: rgba(99,179,255,0.22);
+    --accent: #00d4ff;
+    --accent2: #0099cc;
+    --green: #00e676;
+    --red: #ff5252;
+    --amber: #ffab40;
+    --purple: #b388ff;
+    --text: #e8f4ff;
+    --text2: #7fa8cc;
+    --text3: #4a6a8a;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --r: 12px;
+    --r2: 8px;
+    --sidebar-w: 220px;
+    --header-h: 60px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ─── Layout ─── */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    height: var(--header-h);
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #00d4ff 0%, #0055ff 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse-dot 2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+  }
+
+  .live-badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--green);
+    background: rgba(0,230,118,0.1);
+    border: 1px solid rgba(0,230,118,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+  }
+
+  .user-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ─── Body layout ─── */
+  .body { display: flex; flex: 1; }
+
+  nav {
+    width: var(--sidebar-w);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+  }
+
+  .nav-section { padding: 6px 14px; margin-bottom: 2px; }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 8px 8px 4px;
+    display: block;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--r2);
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13.5px;
+    font-weight: 400;
+    transition: all 0.15s;
+    position: relative;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--card); color: var(--text); }
+
+  .nav-item.active {
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 6px; bottom: 6px;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 0 3px 3px 0;
+    margin-left: -14px;
+  }
+
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .alert-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: var(--mono);
+    padding: 1px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  /* ─── Main ─── */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    min-width: 0;
+  }
+
+  /* ─── Views ─── */
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  /* ─── Page title ─── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+  }
+
+  .page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 20px;
+  }
+
+  .card-sm { padding: 14px 18px; }
+
+  /* ─── Grid layouts ─── */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+
+  /* ─── Vital Metric Card ─── */
+  .vital-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .vital-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--r) var(--r) 0 0;
+  }
+
+  .vital-card.blue::before { background: linear-gradient(90deg, var(--accent), #0055ff); }
+  .vital-card.green::before { background: linear-gradient(90deg, var(--green), #00bfa5); }
+  .vital-card.amber::before { background: linear-gradient(90deg, var(--amber), #ff6f00); }
+  .vital-card.red::before { background: var(--red); }
+  .vital-card.purple::before { background: linear-gradient(90deg, var(--purple), #7c4dff); }
+
+  .vital-card.alert {
+    border-color: rgba(255,82,82,0.4);
+    animation: alertPulse 2s infinite;
+  }
+
+  @keyframes alertPulse {
+    0%,100% { border-color: rgba(255,82,82,0.4); }
+    50% { border-color: rgba(255,82,82,0.8); }
+  }
+
+  .vital-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vital-value {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -1px;
+    line-height: 1;
+    font-family: var(--mono);
+    margin-bottom: 4px;
+  }
+
+  .vital-unit {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text2);
+    margin-left: 2px;
+  }
+
+  .vital-status {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .status-normal {
+    background: rgba(0,230,118,0.12);
+    color: var(--green);
+    border: 1px solid rgba(0,230,118,0.25);
+  }
+
+  .status-warning {
+    background: rgba(255,171,64,0.12);
+    color: var(--amber);
+    border: 1px solid rgba(255,171,64,0.25);
+  }
+
+  .status-critical {
+    background: rgba(255,82,82,0.12);
+    color: var(--red);
+    border: 1px solid rgba(255,82,82,0.3);
+  }
+
+  .vital-mini-chart { margin-top: 12px; height: 40px; }
+
+  /* ─── Section headers ─── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .section-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .section-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  /* ─── Buttons ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--r2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    font-family: var(--font);
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-primary:hover { background: #33ddff; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+
+  .btn-ghost:hover { background: var(--card2); color: var(--text); }
+
+  .btn-danger { background: rgba(255,82,82,0.15); color: var(--red); border: 1px solid rgba(255,82,82,0.3); }
+  .btn-danger:hover { background: rgba(255,82,82,0.25); }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* ─── Alert feed ─── */
+  .alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .alert-item:last-child { border-bottom: none; }
+
+  .alert-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+
+  .alert-dot.critical { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .alert-dot.warning { background: var(--amber); }
+  .alert-dot.info { background: var(--accent); }
+
+  .alert-text { font-size: 13px; color: var(--text); }
+  .alert-patient { font-weight: 500; }
+  .alert-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .alert-severity {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    letter-spacing: 0.3px;
+  }
+
+  .sev-critical { background: rgba(255,82,82,0.15); color: var(--red); }
+  .sev-warning { background: rgba(255,171,64,0.15); color: var(--amber); }
+  .sev-info { background: rgba(0,212,255,0.1); color: var(--accent); }
+
+  /* ─── Patient table ─── */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(99,179,255,0.06);
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  tr:hover td { background: rgba(0,212,255,0.03); }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .tag-normal { background: rgba(0,230,118,0.1); color: var(--green); }
+  .tag-warning { background: rgba(255,171,64,0.1); color: var(--amber); }
+  .tag-critical { background: rgba(255,82,82,0.1); color: var(--red); }
+  .tag-stable { background: rgba(0,212,255,0.1); color: var(--accent); }
+
+  /* ─── Charts ─── */
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { display: block; }
+
+  /* ─── Stats strip ─── */
+  .stats-strip {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 8px;
+    padding: 10px 16px;
+    background: var(--bg3);
+    border-radius: var(--r2);
+    border: 1px solid var(--border);
+  }
+
+  .stat-item { text-align: center; }
+  .stat-val { font-size: 20px; font-weight: 600; font-family: var(--mono); color: var(--text); }
+  .stat-lbl { font-size: 10px; color: var(--text3); letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+
+  /* ─── Login view ─── */
+  .login-wrap {
+    min-height: calc(100vh - var(--header-h));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .login-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .login-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .login-sub { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+
+  .form-field { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+
+  .form-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--r2);
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--font);
+    transition: border-color 0.15s;
+    outline: none;
+  }
+
+  .form-input:focus { border-color: var(--accent); }
+
+  .form-select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--r2);
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: var(--font);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .role-chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .role-chip {
+    flex: 1;
+    padding: 8px;
+    border-radius: var(--r2);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .role-chip.selected {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+  }
+
+  /* ─── Historical graph controls ─── */
+  .time-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg3);
+    border-radius: var(--r2);
+    padding: 3px;
+  }
+
+  .time-tab {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: var(--font);
+  }
+
+  .time-tab.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  /* ─── Patient detail ─── */
+  .patient-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .patient-avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .avatar-blue { background: linear-gradient(135deg, #0055ff33, #00d4ff33); color: var(--accent); border: 2px solid var(--accent); }
+  .avatar-green { background: linear-gradient(135deg, #00e67633, #00bfa533); color: var(--green); border: 2px solid var(--green); }
+  .avatar-purple { background: linear-gradient(135deg, #b388ff33, #7c4dff33); color: var(--purple); border: 2px solid var(--purple); }
+
+  /* ─── Threshold config ─── */
+  .threshold-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .threshold-row:last-child { border-bottom: none; }
+
+  .range-input {
+    -webkit-appearance: none;
+    width: 100px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg3);
+    border: none;
+    outline: none;
+  }
+
+  .range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  /* ─── Sensor status ─── */
+  .sensor-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sensor-row:last-child { border-bottom: none; }
+
+  .sensor-status-indicator {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sensor-on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .sensor-off { background: var(--text3); }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+  /* ─── Divider ─── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* ─── Spacing helpers ─── */
+  .mb8 { margin-bottom: 8px; }
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb20 { margin-bottom: 20px; }
+  .mb24 { margin-bottom: 24px; }
+
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .flex-gap8 { display: flex; align-items: center; gap: 8px; }
+  .flex-gap12 { display: flex; align-items: center; gap: 12px; }
+
+  .text-sm { font-size: 12px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: var(--text2); }
+  .text-danger { color: var(--red); }
+  .text-success { color: var(--green); }
+  .text-warning { color: var(--amber); }
+  .text-accent { color: var(--accent); }
+  .text-mono { font-family: var(--mono); }
+
+  /* ─── Logged-out overlay ─── */
+  #login-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    nav { display: none; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2-1 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Login Overlay ── -->
+<div id="login-overlay">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13v6l5.25 3.15.75-1.23-4.5-2.67V7z" fill="white"/></svg>
+      </div>
+      <span style="font-size:17px;font-weight:600;">HealthMonitor</span>
+    </div>
+    <div class="login-title">Sign in</div>
+    <div class="login-sub">Smart Health Monitoring System</div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;font-weight:500;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.8px;">Role</div>
+      <div class="role-chips">
+        <div class="role-chip selected" onclick="selectRole(this,'Patient')">Patient</div>
+        <div class="role-chip" onclick="selectRole(this,'Doctor')">Doctor</div>
+        <div class="role-chip" onclick="selectRole(this,'Admin')">Admin</div>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label class="form-label">Email address</label>
+      <input class="form-input" type="email" value="doctor@hospital.com" placeholder="you@hospital.com">
+    </div>
+    <div class="form-field">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" value="••••••••" placeholder="••••••••">
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+      <input type="checkbox" id="remember" checked>
+      <label for="remember" style="font-size:12px;color:var(--text2);cursor:pointer;">Remember me</label>
+      <a href="#" style="margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;">Forgot password?</a>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" onclick="doLogin()">Sign In</button>
+
+    <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text2);">
+      Protected by JWT + HTTPS encryption
+    </div>
+  </div>
+</div>
+
+<!-- ── App Shell ── -->
+<div class="app" style="display:none;" id="app-shell">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13v6l5.25 3.15.75-1.23-4.5-2.67V7z" fill="white"/></svg>
+    </div>
+    HealthMonitor
+  </div>
+
+  <div style="font-size:12px;color:var(--text3);margin-left:8px;">
+    <span id="header-view-name">Live Dashboard</span>
+  </div>
+
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="status-dot"></div>
+      LIVE
+    </div>
+    <span style="font-size:12px;color:var(--text2);" id="current-time">--:--:--</span>
+    <div class="user-avatar" title="Logged in as Doctor">Dr</div>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign out</button>
+  </div>
+</header>
+
+<div class="body">
+
+<!-- ── Sidebar ── -->
+<nav>
+  <div class="nav-section">
+    <span class="nav-label">Monitoring</span>
+    <div class="nav-item active" onclick="showView('dashboard', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Live Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('alerts', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Alerts
+      <span class="alert-badge" id="nav-alert-count">3</span>
+    </div>
+    <div class="nav-item" onclick="showView('history', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Historical Trends
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <span class="nav-label">Patients</span>
+    <div class="nav-item" onclick="showView('patients', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Patients
+    </div>
+    <div class="nav-item" onclick="showView('patient-detail', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Patient Profile
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <span class="nav-label">Settings</span>
+    <div class="nav-item" onclick="showView('thresholds', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      Thresholds
+    </div>
+    <div class="nav-item" onclick="showView('admin', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Admin Panel
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main content ── -->
+<main>
+
+<!-- ═══════════════ DASHBOARD ═══════════════ -->
+<div class="view active" id="view-dashboard">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Live Dashboard</div>
+      <div class="page-sub">Real-time vitals — Patient: Rina Sharma · ID: P-101</div>
+    </div>
+    <div class="flex-gap8">
+      <select class="form-select" style="width:auto;padding:7px 12px;font-size:13px;">
+        <option>Rina Sharma — P-101</option>
+        <option>Ahmed Khan — P-102</option>
+        <option>Leela Patel — P-103</option>
+      </select>
+      <button class="btn btn-ghost btn-sm">Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Vitals strip -->
+  <div class="grid-4 mb24">
+    <div class="vital-card blue">
+      <div class="vital-label">Heart Rate</div>
+      <div class="vital-value" id="live-hr">72<span class="vital-unit">bpm</span></div>
+      <div class="vital-status status-normal">● Normal</div>
+      <div class="vital-mini-chart"><canvas id="mini-hr"></canvas></div>
+    </div>
+    <div class="vital-card green">
+      <div class="vital-label">SpO₂</div>
+      <div class="vital-value" id="live-spo2">97<span class="vital-unit">%</span></div>
+      <div class="vital-status status-normal">● Normal</div>
+      <div class="vital-mini-chart"><canvas id="mini-spo2"></canvas></div>
+    </div>
+    <div class="vital-card amber">
+      <div class="vital-label">Temperature</div>
+      <div class="vital-value" id="live-temp">37.2<span class="vital-unit">°C</span></div>
+      <div class="vital-status status-normal">● Normal</div>
+      <div class="vital-mini-chart"><canvas id="mini-temp"></canvas></div>
+    </div>
+    <div class="vital-card purple">
+      <div class="vital-label">Sensor Status</div>
+      <div class="vital-value" style="font-size:22px;color:var(--green);">Online</div>
+      <div class="vital-status status-normal">MAX30102 + DS18B20</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;">ESP32 · Wi-Fi · MQTT</div>
+    </div>
+  </div>
+
+  <!-- Main charts -->
+  <div class="grid-2-1 mb24">
+    <div class="card">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Heart Rate & SpO₂</div>
+          <div class="section-sub">Last 60 readings · 1-second interval</div>
+        </div>
+        <div class="flex-gap8">
+          <span style="font-size:11px;color:var(--accent);">● HR</span>
+          <span style="font-size:11px;color:var(--green);">● SpO₂</span>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="chart-hr-spo2"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Temperature</div>
+        <div class="section-sub">°C over time</div>
+      </div>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="chart-temp"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Recent Alerts</div>
+        <button class="btn btn-ghost btn-sm" onclick="showView('alerts',null)">View all →</button>
+      </div>
+      <div id="alert-feed-mini"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Today's Summary</div>
+        <div class="section-sub">April 27, 2026</div>
+      </div>
+      <div class="stats-strip">
+        <div class="stat-item"><div class="stat-val text-accent">74</div><div class="stat-lbl">Avg HR</div></div>
+        <div class="stat-item"><div class="stat-val text-green">97%</div><div class="stat-lbl">Avg SpO₂</div></div>
+        <div class="stat-item"><div class="stat-val text-warning">37.1°</div><div class="stat-lbl">Avg Temp</div></div>
+        <div class="stat-item"><div class="stat-val text-danger">3</div><div class="stat-lbl">Alerts</div></div>
+      </div>
+      <table>
+        <tr>
+          <td style="color:var(--text2);">Peak HR</td>
+          <td class="text-mono" style="text-align:right;">142 bpm <span class="text-xs text-danger">14:32</span></td>
+        </tr>
+        <tr>
+          <td style="color:var(--text2);">Lowest SpO₂</td>
+          <td class="text-mono" style="text-align:right;">88% <span class="text-xs text-danger">14:32</span></td>
+        </tr>
+        <tr>
+          <td style="color:var(--text2);">Peak Temp</td>
+          <td class="text-mono" style="text-align:right;">38.7°C <span class="text-xs text-warning">14:32</span></td>
+        </tr>
+        <tr>
+          <td style="color:var(--text2);">Monitoring uptime</td>
+          <td class="text-mono" style="text-align:right;color:var(--green);">99.8%</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ALERTS ═══════════════ -->
+<div class="view" id="view-alerts">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Alert Panel</div>
+      <div class="page-sub">All notifications · Threshold-based · Twilio SMS + NodeMailer</div>
+    </div>
+    <div class="flex-gap8">
+      <button class="btn btn-ghost btn-sm">Mark all read</button>
+      <button class="btn btn-danger btn-sm">Clear alerts</button>
+    </div>
+  </div>
+
+  <div class="card mb16">
+    <div class="flex-between mb16">
+      <div class="section-title">Active Alerts</div>
+      <div class="flex-gap8">
+        <select class="form-select" style="width:auto;padding:5px 10px;font-size:12px;">
+          <option>All patients</option>
+          <option>Rina Sharma</option>
+          <option>Ahmed Khan</option>
+        </select>
+        <select class="form-select" style="width:auto;padding:5px 10px;font-size:12px;">
+          <option>All severity</option>
+          <option>Critical</option>
+          <option>Warning</option>
+          <option>Info</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="full-alert-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">Alert Statistics</div>
+    </div>
+    <div class="grid-4">
+      <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:var(--r2);">
+        <div style="font-size:24px;font-weight:600;color:var(--red);">3</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Critical Today</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:var(--r2);">
+        <div style="font-size:24px;font-weight:600;color:var(--amber);">5</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Warnings Today</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:var(--r2);">
+        <div style="font-size:24px;font-weight:600;color:var(--green);">99.2%</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Delivery Rate</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--bg3);border-radius:var(--r2);">
+        <div style="font-size:24px;font-weight:600;color:var(--accent);">&lt;1s</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">Avg Latency</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ HISTORY ═══════════════ -->
+<div class="view" id="view-history">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Historical Trends</div>
+      <div class="page-sub">Long-term analysis · Anomaly detection · Export ready</div>
+    </div>
+    <div class="flex-gap8">
+      <div class="time-tabs">
+        <button class="time-tab active" onclick="setTimeTab(this,'7d')">7D</button>
+        <button class="time-tab" onclick="setTimeTab(this,'30d')">30D</button>
+        <button class="time-tab" onclick="setTimeTab(this,'90d')">90D</button>
+      </div>
+      <button class="btn btn-ghost btn-sm">Export PDF</button>
+    </div>
+  </div>
+
+  <div class="card mb16">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Heart Rate — 7-Day Trend</div>
+        <div class="section-sub">Daily average with min/max range</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="chart-hr-history"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2 mb16">
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">SpO₂ Trend</div>
+      </div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="chart-spo2-history"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Temperature Trend</div>
+      </div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="chart-temp-history"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title mb12">Anomaly Log</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Patient</th>
+            <th>Vital</th>
+            <th>Value</th>
+            <th>Threshold</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-mono text-xs">2026-04-27 14:32:05</td>
+            <td>Rina Sharma</td>
+            <td>Heart Rate</td>
+            <td style="color:var(--red);font-family:var(--mono);">142 bpm</td>
+            <td class="text-muted text-xs">&gt; 100 bpm</td>
+            <td><span class="tag tag-critical">SMS + Email</span></td>
+          </tr>
+          <tr>
+            <td class="text-mono text-xs">2026-04-27 14:32:05</td>
+            <td>Rina Sharma</td>
+            <td>SpO₂</td>
+            <td style="color:var(--red);font-family:var(--mono);">88%</td>
+            <td class="text-muted text-xs">&lt; 94%</td>
+            <td><span class="tag tag-critical">SMS + Email</span></td>
+          </tr>
+          <tr>
+            <td class="text-mono text-xs">2026-04-27 09:15:42</td>
+            <td>Ahmed Khan</td>
+            <td>Temperature</td>
+            <td style="color:var(--amber);font-family:var(--mono);">38.2°C</td>
+            <td class="text-muted text-xs">&gt; 38°C</td>
+            <td><span class="tag tag-warning">Email</span></td>
+          </tr>
+          <tr>
+            <td class="text-mono text-xs">2026-04-26 22:07:11</td>
+            <td>Leela Patel</td>
+            <td>Heart Rate</td>
+            <td style="color:var(--amber);font-family:var(--mono);">108 bpm</td>
+            <td class="text-muted text-xs">&gt; 100 bpm</td>
+            <td><span class="tag tag-warning">Email</span></td>
+          </tr>
+          <tr>
+            <td class="text-mono text-xs">2026-04-26 14:20:00</td>
+            <td>Rina Sharma</td>
+            <td>SpO₂</td>
+            <td style="color:var(--amber);font-family:var(--mono);">92%</td>
+            <td class="text-muted text-xs">&lt; 94%</td>
+            <td><span class="tag tag-warning">Email</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PATIENTS ═══════════════ -->
+<div class="view" id="view-patients">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Patients</div>
+      <div class="page-sub">3 active patients under monitoring</div>
+    </div>
+    <button class="btn btn-primary">+ Add Patient</button>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>ID</th>
+            <th>Age</th>
+            <th>Diagnosis</th>
+            <th>Heart Rate</th>
+            <th>SpO₂</th>
+            <th>Temp</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="flex-gap8">
+                <div class="patient-avatar avatar-blue" style="width:34px;height:34px;font-size:12px;">RS</div>
+                <div>
+                  <div style="font-weight:500;">Rina Sharma</div>
+                  <div class="text-xs text-muted">Dr. Priya Kumar</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-mono text-xs">P-101</td>
+            <td>67</td>
+            <td class="text-muted text-xs">Hypertension, CVD risk</td>
+            <td style="color:var(--green);font-family:var(--mono);" id="pt-hr-101">72 bpm</td>
+            <td style="color:var(--green);font-family:var(--mono);" id="pt-spo2-101">97%</td>
+            <td style="font-family:var(--mono);" id="pt-temp-101">37.2°C</td>
+            <td><span class="tag tag-normal">Stable</span></td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="showView('patient-detail',null)">View →</button>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="flex-gap8">
+                <div class="patient-avatar avatar-green" style="width:34px;height:34px;font-size:12px;">AK</div>
+                <div>
+                  <div style="font-weight:500;">Ahmed Khan</div>
+                  <div class="text-xs text-muted">Dr. Farhan Siddiqui</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-mono text-xs">P-102</td>
+            <td>54</td>
+            <td class="text-muted text-xs">Diabetes Type 2</td>
+            <td style="font-family:var(--mono);">78 bpm</td>
+            <td style="font-family:var(--mono);">96%</td>
+            <td style="color:var(--amber);font-family:var(--mono);">38.2°C</td>
+            <td><span class="tag tag-warning">Elevated Temp</span></td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="showView('patient-detail',null)">View →</button>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="flex-gap8">
+                <div class="patient-avatar avatar-purple" style="width:34px;height:34px;font-size:12px;">LP</div>
+                <div>
+                  <div style="font-weight:500;">Leela Patel</div>
+                  <div class="text-xs text-muted">Dr. Priya Kumar</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-mono text-xs">P-103</td>
+            <td>72</td>
+            <td class="text-muted text-xs">COPD, Respiratory</td>
+            <td style="font-family:var(--mono);">81 bpm</td>
+            <td style="color:var(--amber);font-family:var(--mono);">93%</td>
+            <td style="font-family:var(--mono);">36.8°C</td>
+            <td><span class="tag tag-warning">Low SpO₂</span></td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="showView('patient-detail',null)">View →</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PATIENT DETAIL ═══════════════ -->
+<div class="view" id="view-patient-detail">
+  <div class="page-header">
+    <div class="flex-gap12">
+      <button class="btn btn-ghost btn-sm" onclick="showView('patients',null)">← Back</button>
+      <div>
+        <div class="page-title">Patient Profile</div>
+        <div class="page-sub">Rina Sharma · P-101</div>
+      </div>
+    </div>
+    <div class="flex-gap8">
+      <button class="btn btn-ghost btn-sm">Generate Report</button>
+      <button class="btn btn-primary btn-sm">Edit Profile</button>
+    </div>
+  </div>
+
+  <div class="grid-1-2 mb16">
+    <div class="card">
+      <div class="patient-header">
+        <div class="patient-avatar avatar-blue">RS</div>
+        <div>
+          <div style="font-size:17px;font-weight:600;">Rina Sharma</div>
+          <div class="text-sm text-muted">Patient ID: P-101</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <table style="font-size:13px;">
+        <tr><td style="color:var(--text2);padding:5px 0;">Age</td><td style="text-align:right;">67 years</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Blood Group</td><td style="text-align:right;">B+</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Diagnosis</td><td style="text-align:right;max-width:140px;text-align:right;">Hypertension, CVD risk</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Doctor</td><td style="text-align:right;color:var(--accent);">Dr. Priya Kumar</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Admitted</td><td style="text-align:right;">2026-03-12</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Location</td><td style="text-align:right;">Ward 3, Bed 7</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Contact</td><td style="text-align:right;">+91-9876-543210</td></tr>
+        <tr><td style="color:var(--text2);padding:5px 0;">Emergency</td><td style="text-align:right;color:var(--red);">+91-9812-345678</td></tr>
+      </table>
+      <div class="divider"></div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Current Vitals</div>
+      <div class="flex-between mb8">
+        <span class="text-sm">Heart Rate</span>
+        <span class="text-mono text-sm text-success" id="pd-hr">72 bpm</span>
+      </div>
+      <div class="flex-between mb8">
+        <span class="text-sm">SpO₂</span>
+        <span class="text-mono text-sm text-success" id="pd-spo2">97%</span>
+      </div>
+      <div class="flex-between mb8">
+        <span class="text-sm">Temperature</span>
+        <span class="text-mono text-sm" id="pd-temp">37.2°C</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card mb16">
+        <div class="section-header">
+          <div class="section-title">Vital Trend — 24hrs</div>
+        </div>
+        <div class="chart-wrap" style="height:160px;">
+          <canvas id="chart-pd-hr"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title mb12">Recent Events</div>
+        <div class="alert-item">
+          <div class="alert-dot critical"></div>
+          <div>
+            <div class="alert-text"><span class="alert-patient">CRITICAL</span> — HR 142 bpm + SpO₂ 88%</div>
+            <div class="alert-meta">14:32:05 today · SMS + Email dispatched to Dr. Priya</div>
+          </div>
+          <span class="alert-severity sev-critical">CRIT</span>
+        </div>
+        <div class="alert-item">
+          <div class="alert-dot warning"></div>
+          <div>
+            <div class="alert-text">SpO₂ dropped to <b>92%</b> briefly</div>
+            <div class="alert-meta">Yesterday 14:20 · Email sent</div>
+          </div>
+          <span class="alert-severity sev-warning">WARN</span>
+        </div>
+        <div class="alert-item">
+          <div class="alert-dot info"></div>
+          <div>
+            <div class="alert-text">Sensor recalibrated — readings normalized</div>
+            <div class="alert-meta">2 days ago 09:00</div>
+          </div>
+          <span class="alert-severity sev-info">INFO</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ THRESHOLDS ═══════════════ -->
+<div class="view" id="view-thresholds">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Alert Thresholds</div>
+      <div class="page-sub">WHO-compliant default values · Per-patient configurable</div>
+    </div>
+    <button class="btn btn-primary">Save Changes</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title mb16">Heart Rate (bpm)</div>
+      <div class="threshold-row">
+        <span class="text-sm">Minimum (bradycardia)</span>
+        <input type="range" class="range-input" min="40" max="70" value="60" id="thr-hr-min" oninput="updateRange(this,'thr-hr-min-val')">
+        <span class="text-mono text-sm" id="thr-hr-min-val">60</span>
+      </div>
+      <div class="threshold-row">
+        <span class="text-sm">Maximum (tachycardia)</span>
+        <input type="range" class="range-input" min="90" max="150" value="100" id="thr-hr-max" oninput="updateRange(this,'thr-hr-max-val')">
+        <span class="text-mono text-sm" id="thr-hr-max-val">100</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title mb16">SpO₂ (%)</div>
+      <div class="threshold-row">
+        <span class="text-sm">Minimum safe level</span>
+        <input type="range" class="range-input" min="85" max="96" value="94" id="thr-spo2-min" oninput="updateRange(this,'thr-spo2-min-val')">
+        <span class="text-mono text-sm" id="thr-spo2-min-val">94</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title mb16">Temperature (°C)</div>
+      <div class="threshold-row">
+        <span class="text-sm">Hypothermia threshold</span>
+        <input type="range" class="range-input" min="33" max="36" value="35" step="0.1" id="thr-temp-min" oninput="updateRange(this,'thr-temp-min-val')">
+        <span class="text-mono text-sm" id="thr-temp-min-val">35</span>
+      </div>
+      <div class="threshold-row">
+        <span class="text-sm">Fever threshold</span>
+        <input type="range" class="range-input" min="37" max="40" value="38" step="0.1" id="thr-temp-max" oninput="updateRange(this,'thr-temp-max-val')">
+        <span class="text-mono text-sm" id="thr-temp-max-val">38</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title mb16">Alert Channels</div>
+      <div class="threshold-row">
+        <div>
+          <div class="text-sm">SMS Alerts (Twilio)</div>
+          <div class="text-xs text-muted">Critical events only</div>
+        </div>
+        <div style="width:38px;height:22px;background:var(--green);border-radius:11px;position:relative;cursor:pointer;">
+          <div style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:white;"></div>
+        </div>
+      </div>
+      <div class="threshold-row">
+        <div>
+          <div class="text-sm">Email Alerts (NodeMailer)</div>
+          <div class="text-xs text-muted">All threshold breaches</div>
+        </div>
+        <div style="width:38px;height:22px;background:var(--green);border-radius:11px;position:relative;cursor:pointer;">
+          <div style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:white;"></div>
+        </div>
+      </div>
+      <div class="threshold-row">
+        <div>
+          <div class="text-sm">WebSocket Push</div>
+          <div class="text-xs text-muted">Dashboard real-time badges</div>
+        </div>
+        <div style="width:38px;height:22px;background:var(--green);border-radius:11px;position:relative;cursor:pointer;">
+          <div style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:white;"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title mb12">Sensors</div>
+      <div class="sensor-row">
+        <div class="sensor-status-indicator sensor-on"></div>
+        <div style="flex:1;">
+          <div class="text-sm">MAX30102 — Pulse Oximeter</div>
+          <div class="text-xs text-muted">HR + SpO₂ · I2C · 1Hz sampling</div>
+        </div>
+        <span class="tag tag-normal">Active</span>
+      </div>
+      <div class="sensor-row">
+        <div class="sensor-status-indicator sensor-on"></div>
+        <div style="flex:1;">
+          <div class="text-sm">DS18B20 — Temperature</div>
+          <div class="text-xs text-muted">±0.5°C accuracy · 1-Wire</div>
+        </div>
+        <span class="tag tag-normal">Active</span>
+      </div>
+      <div class="sensor-row">
+        <div class="sensor-status-indicator sensor-on"></div>
+        <div style="flex:1;">
+          <div class="text-sm">ESP32 Microcontroller</div>
+          <div class="text-xs text-muted">Wi-Fi · MQTT broker connected</div>
+        </div>
+        <span class="tag tag-normal">Online</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN ═══════════════ -->
+<div class="view" id="view-admin">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Admin Panel</div>
+      <div class="page-sub">User management · System config · Audit logs</div>
+    </div>
+    <button class="btn btn-primary">+ Add User</button>
+  </div>
+
+  <div class="grid-4 mb24">
+    <div style="text-align:center;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);">
+      <div style="font-size:28px;font-weight:600;color:var(--accent);">3</div>
+      <div class="text-xs text-muted" style="margin-top:4px;">Active Patients</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);">
+      <div style="font-size:28px;font-weight:600;color:var(--green);">2</div>
+      <div class="text-xs text-muted" style="margin-top:4px;">Doctors Online</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);">
+      <div style="font-size:28px;font-weight:600;color:var(--amber);">3</div>
+      <div class="text-xs text-muted" style="margin-top:4px;">Sensors Online</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);">
+      <div style="font-size:28px;font-weight:600;color:var(--green);">99.8%</div>
+      <div class="text-xs text-muted" style="margin-top:4px;">System Uptime</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb16">
+    <div class="card">
+      <div class="section-title mb12">Users</div>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Dr. Priya Kumar</td>
+            <td><span class="tag tag-stable">Doctor</span></td>
+            <td><span class="tag tag-normal">Online</span></td>
+            <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+          </tr>
+          <tr>
+            <td>Dr. Farhan Siddiqui</td>
+            <td><span class="tag tag-stable">Doctor</span></td>
+            <td><span class="tag tag-normal">Online</span></td>
+            <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+          </tr>
+          <tr>
+            <td>Rina Sharma</td>
+            <td><span class="tag" style="background:rgba(179,136,255,0.1);color:var(--purple);">Patient</span></td>
+            <td><span class="tag tag-normal">Active</span></td>
+            <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+          </tr>
+          <tr>
+            <td>Admin</td>
+            <td><span class="tag tag-critical">Admin</span></td>
+            <td><span class="tag tag-normal">Online</span></td>
+            <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="section-title mb12">Audit Log</div>
+      <div style="font-size:12px;font-family:var(--mono);color:var(--text2);">
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">14:32:06</span> · ALERT_FIRED · P-101 · HR=142
+        </div>
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">14:32:06</span> · SMS_SENT · Dr.Priya · +91-9876..
+        </div>
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">14:32:07</span> · EMAIL_SENT · drpriya@hospital.com
+        </div>
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">14:30:00</span> · DATA_STORED · V-8823 · MongoDB
+        </div>
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">12:00:01</span> · AGGREGATION · daily_summary · MySQL
+        </div>
+        <div style="padding:5px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text3);">09:15:43</span> · ALERT_FIRED · P-102 · TEMP=38.2
+        </div>
+        <div style="padding:5px 0;">
+          <span style="color:var(--text3);">08:00:00</span> · LOGIN · doctor@hospital.com · JWT issued
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title mb12">System Information</div>
+    <div class="grid-3">
+      <div>
+        <div class="text-xs text-muted mb8">Stack</div>
+        <div class="text-sm mb8"><span class="text-accent">Frontend:</span> React.js, TailwindCSS, Chart.js</div>
+        <div class="text-sm mb8"><span class="text-accent">Backend:</span> Node.js, Express.js</div>
+        <div class="text-sm mb8"><span class="text-accent">Database:</span> MongoDB + MySQL</div>
+        <div class="text-sm"><span class="text-accent">Protocol:</span> WebSocket, MQTT/HTTP</div>
+      </div>
+      <div>
+        <div class="text-xs text-muted mb8">Security</div>
+        <div class="text-sm mb8">● JWT Role-Based Access Control</div>
+        <div class="text-sm mb8">● bcrypt password hashing</div>
+        <div class="text-sm mb8">● HTTPS / SSL encryption</div>
+        <div class="text-sm">● Refresh token rotation</div>
+      </div>
+      <div>
+        <div class="text-xs text-muted mb8">Performance</div>
+        <div class="text-sm mb8"><span style="color:var(--green);">✓</span> &lt;1s sensor-to-dashboard latency</div>
+        <div class="text-sm mb8"><span style="color:var(--green);">✓</span> 99.2% alert delivery success</div>
+        <div class="text-sm mb8"><span style="color:var(--green);">✓</span> ±2 bpm HR accuracy</div>
+        <div class="text-sm"><span style="color:var(--green);">✓</span> ±1% SpO₂ accuracy</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let selectedRole = 'Patient';
+const labels60 = Array.from({length:60}, (_,i) => i);
+
+// Simulated live data buffer
+const hrData    = Array.from({length:60}, () => Math.round(68 + Math.random()*10));
+const spo2Data  = Array.from({length:60}, () => +(96 + Math.random()*2).toFixed(1));
+const tempData  = Array.from({length:60}, () => +(36.8 + Math.random()*0.6).toFixed(1));
+
+// Alert feed data
+const alerts = [
+  { sev:'critical', patient:'Rina Sharma', id:'P-101', msg:'Heart Rate critical — 142 bpm (threshold: 100)', time:'Today 14:32:05', channel:'SMS + Email' },
+  { sev:'critical', patient:'Rina Sharma', id:'P-101', msg:'SpO₂ critical — 88% (threshold: <94%)', time:'Today 14:32:05', channel:'SMS + Email' },
+  { sev:'warning',  patient:'Ahmed Khan',  id:'P-102', msg:'Temperature elevated — 38.2°C (threshold: 38°C)', time:'Today 09:15:42', channel:'Email' },
+  { sev:'warning',  patient:'Leela Patel', id:'P-103', msg:'Heart Rate elevated — 108 bpm', time:'Yesterday 22:07', channel:'Email' },
+  { sev:'warning',  patient:'Rina Sharma', id:'P-101', msg:'SpO₂ dipped to 92%', time:'Yesterday 14:20', channel:'Email' },
+  { sev:'info',     patient:'System',      id:'SYS',   msg:'Sensor S-09 recalibrated successfully', time:'2 days ago 09:00', channel:'Log' },
+];
+
+// ─── Chart instances ──────────────────────────────────────
+const charts = {};
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: false,
+  plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false,
+    backgroundColor: '#0f1629', borderColor: 'rgba(99,179,255,0.2)', borderWidth: 1,
+    titleColor: '#7fa8cc', bodyColor: '#e8f4ff', padding: 8, cornerRadius: 6
+  }},
+  scales: {
+    x: { display: false },
+    y: { grid: { color: 'rgba(99,179,255,0.06)', drawBorder:false },
+         ticks: { color: '#4a6a8a', font: { size:10, family:'DM Mono' } },
+         border: { display: false } }
+  }
+};
+
+function sparklineConfig(color, data, min, max) {
+  return {
+    type: 'line',
+    data: { labels: data.map((_,i)=>i), datasets: [{ data, borderColor: color, borderWidth: 1.5,
+      fill: true, backgroundColor: color+'18', tension: 0.4, pointRadius: 0 }] },
+    options: { responsive:true, maintainAspectRatio:false, animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:{display:false},y:{display:false,min,max}} }
+  };
+}
+
+function initCharts() {
+  // Mini sparklines
+  charts.miniHr   = new Chart(document.getElementById('mini-hr'),   sparklineConfig('#00d4ff', hrData.slice(-20), 50, 120));
+  charts.miniSpo2 = new Chart(document.getElementById('mini-spo2'), sparklineConfig('#00e676', spo2Data.slice(-20), 88, 100));
+  charts.miniTemp = new Chart(document.getElementById('mini-temp'), sparklineConfig('#ffab40', tempData.slice(-20), 35, 40));
+
+  // HR + SpO2 combo chart
+  charts.hrSpo2 = new Chart(document.getElementById('chart-hr-spo2'), {
+    type: 'line',
+    data: {
+      labels: labels60,
+      datasets: [
+        { label:'HR (bpm)', data:[...hrData], borderColor:'#00d4ff', borderWidth:2,
+          fill:false, tension:0.4, pointRadius:0, yAxisID:'y' },
+        { label:'SpO₂ (%)', data:[...spo2Data], borderColor:'#00e676', borderWidth:2,
+          fill:false, tension:0.4, pointRadius:0, yAxisID:'y2' }
+      ]
+    },
+    options: { ...chartDefaults, plugins:{...chartDefaults.plugins,legend:{display:true,
+      labels:{color:'#7fa8cc',font:{size:11,family:'DM Sans'},boxWidth:12,padding:16}}},
+      scales: {
+        x: chartDefaults.scales.x,
+        y:  { position:'left',  ...chartDefaults.scales.y, min:40,  max:160 },
+        y2: { position:'right', ...chartDefaults.scales.y, min:85,  max:100 }
+      }
+    }
+  });
+
+  // Temperature chart
+  charts.temp = new Chart(document.getElementById('chart-temp'), {
+    type: 'line',
+    data: { labels: labels60, datasets: [
+      { label:'Temp (°C)', data:[...tempData], borderColor:'#ffab40', borderWidth:2,
+        fill:true, backgroundColor:'rgba(255,171,64,0.07)', tension:0.4, pointRadius:0 }
+    ]},
+    options: { ...chartDefaults, scales:{
+      x: chartDefaults.scales.x,
+      y: { ...chartDefaults.scales.y, min:35, max:40 }
+    }}
+  });
+
+  // History charts
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  charts.hrHistory = new Chart(document.getElementById('chart-hr-history'), {
+    type: 'bar',
+    data: { labels: days, datasets: [
+      { label:'Avg HR', data:[74,78,72,81,76,73,72], backgroundColor:'rgba(0,212,255,0.3)',
+        borderColor:'#00d4ff', borderWidth:2, borderRadius:4 }
+    ]},
+    options: { ...chartDefaults, plugins:{...chartDefaults.plugins, legend:{display:false}},
+      scales:{ x:{...chartDefaults.scales.x, display:true, ticks:{color:'#4a6a8a',font:{size:11}}},
+               y:{...chartDefaults.scales.y, min:60, max:100} }}
+  });
+
+  charts.spo2History = new Chart(document.getElementById('chart-spo2-history'), {
+    type: 'line',
+    data: { labels: days, datasets: [
+      { label:'SpO₂', data:[97,96,95,97,96,94,97], borderColor:'#00e676', borderWidth:2,
+        fill:true, backgroundColor:'rgba(0,230,118,0.07)', tension:0.4, pointRadius:3 }
+    ]},
+    options: { ...chartDefaults, scales:{
+      x:{...chartDefaults.scales.x,display:true,ticks:{color:'#4a6a8a',font:{size:11}}},
+      y:{...chartDefaults.scales.y, min:90, max:100}
+    }}
+  });
+
+  charts.tempHistory = new Chart(document.getElementById('chart-temp-history'), {
+    type: 'line',
+    data: { labels: days, datasets: [
+      { label:'Temp', data:[37.0,37.2,37.5,38.2,37.8,37.1,37.2], borderColor:'#ffab40', borderWidth:2,
+        fill:true, backgroundColor:'rgba(255,171,64,0.07)', tension:0.4, pointRadius:3 }
+    ]},
+    options: { ...chartDefaults, scales:{
+      x:{...chartDefaults.scales.x,display:true,ticks:{color:'#4a6a8a',font:{size:11}}},
+      y:{...chartDefaults.scales.y, min:36, max:39}
+    }}
+  });
+
+  // Patient detail 24h chart
+  const h24 = Array.from({length:24}, (_,i) => Math.round(68 + Math.random()*20));
+  h24[14] = 142; // spike at 14:00
+  charts.pdHr = new Chart(document.getElementById('chart-pd-hr'), {
+    type: 'line',
+    data: { labels: Array.from({length:24},(_,i)=>i+':00'), datasets: [
+      { label:'HR', data:h24, borderColor:'#00d4ff', borderWidth:2, fill:true,
+        backgroundColor:'rgba(0,212,255,0.07)', tension:0.4, pointRadius:0 }
+    ]},
+    options: { ...chartDefaults, scales:{
+      x:{...chartDefaults.scales.x,display:true,ticks:{color:'#4a6a8a',font:{size:9,family:'DM Mono'},maxRotation:0,maxTicksLimit:8}},
+      y:{...chartDefaults.scales.y, min:40, max:160}
+    }}
+  });
+}
+
+// ─── Live data simulation ─────────────────────────────────
+function simulateLiveData() {
+  const newHr   = Math.round(hrData[hrData.length-1] + (Math.random()-0.48)*3);
+  const newSpo2 = Math.max(94, Math.min(100, +(spo2Data[spo2Data.length-1] + (Math.random()-0.48)*0.5).toFixed(1)));
+  const newTemp = +(tempData[tempData.length-1] + (Math.random()-0.5)*0.1).toFixed(1);
+  const clampedHr = Math.max(55, Math.min(110, newHr));
+
+  hrData.shift();   hrData.push(clampedHr);
+  spo2Data.shift(); spo2Data.push(newSpo2);
+  tempData.shift(); tempData.push(newTemp);
+
+  // Update vital cards
+  const hrEl = document.getElementById('live-hr');
+  if(hrEl) hrEl.innerHTML = clampedHr + '<span class="vital-unit">bpm</span>';
+  const spo2El = document.getElementById('live-spo2');
+  if(spo2El) spo2El.innerHTML = newSpo2 + '<span class="vital-unit">%</span>';
+  const tempEl = document.getElementById('live-temp');
+  if(tempEl) tempEl.innerHTML = newTemp + '<span class="vital-unit">°C</span>';
+
+  // Sync patient table cells
+  const ptHr = document.getElementById('pt-hr-101');
+  if(ptHr) ptHr.textContent = clampedHr + ' bpm';
+  const ptSpo2 = document.getElementById('pt-spo2-101');
+  if(ptSpo2) ptSpo2.textContent = newSpo2 + '%';
+  const ptTemp = document.getElementById('pt-temp-101');
+  if(ptTemp) ptTemp.textContent = newTemp + '°C';
+
+  // Sync patient detail
+  const pdHr = document.getElementById('pd-hr');
+  if(pdHr) pdHr.textContent = clampedHr + ' bpm';
+  const pdSpo2 = document.getElementById('pd-spo2');
+  if(pdSpo2) pdSpo2.textContent = newSpo2 + '%';
+  const pdTemp = document.getElementById('pd-temp');
+  if(pdTemp) pdTemp.textContent = newTemp + '°C';
+
+  // Update charts
+  if(charts.hrSpo2) {
+    charts.hrSpo2.data.datasets[0].data = [...hrData];
+    charts.hrSpo2.data.datasets[1].data = [...spo2Data];
+    charts.hrSpo2.update('none');
+  }
+  if(charts.temp) {
+    charts.temp.data.datasets[0].data = [...tempData];
+    charts.temp.update('none');
+  }
+  if(charts.miniHr) {
+    charts.miniHr.data.datasets[0].data = hrData.slice(-20);
+    charts.miniHr.update('none');
+  }
+  if(charts.miniSpo2) {
+    charts.miniSpo2.data.datasets[0].data = spo2Data.slice(-20);
+    charts.miniSpo2.update('none');
+  }
+  if(charts.miniTemp) {
+    charts.miniTemp.data.datasets[0].data = tempData.slice(-20);
+    charts.miniTemp.update('none');
+  }
+}
+
+// ─── Alert rendering ──────────────────────────────────────
+function renderAlerts() {
+  const miniEl = document.getElementById('alert-feed-mini');
+  const fullEl = document.getElementById('full-alert-list');
+
+  const html = alerts.map(a => `
+    <div class="alert-item">
+      <div class="alert-dot ${a.sev}"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="alert-text"><span class="alert-patient">${a.patient}</span> — ${a.msg}</div>
+        <div class="alert-meta">${a.time} · ${a.channel}</div>
+      </div>
+      <span class="alert-severity sev-${a.sev}">${a.sev.toUpperCase().slice(0,4)}</span>
+    </div>
+  `).join('');
+
+  if(miniEl) miniEl.innerHTML = alerts.slice(0,3).map(a => `
+    <div class="alert-item">
+      <div class="alert-dot ${a.sev}"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="alert-text"><span class="alert-patient">${a.patient}</span> — ${a.msg}</div>
+        <div class="alert-meta">${a.time}</div>
+      </div>
+      <span class="alert-severity sev-${a.sev}">${a.sev.toUpperCase().slice(0,4)}</span>
+    </div>
+  `).join('');
+
+  if(fullEl) fullEl.innerHTML = html;
+}
+
+// ─── Navigation ───────────────────────────────────────────
+const viewNames = {
+  dashboard:'Live Dashboard', alerts:'Alert Panel', history:'Historical Trends',
+  patients:'Patients', 'patient-detail':'Patient Profile', thresholds:'Thresholds', admin:'Admin Panel'
+};
+
+function showView(id, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + id);
+  if(el) el.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+
+  const nameEl = document.getElementById('header-view-name');
+  if(nameEl) nameEl.textContent = viewNames[id] || id;
+}
+
+// ─── Auth ─────────────────────────────────────────────────
+function selectRole(el, role) {
+  document.querySelectorAll('.role-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedRole = role;
+  const av = document.querySelector('.user-avatar');
+  if(av) av.textContent = role === 'Doctor' ? 'Dr' : role === 'Admin' ? 'Ad' : 'Pt';
+}
+
+function doLogin() {
+  document.getElementById('login-overlay').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'flex';
+  initCharts();
+  renderAlerts();
+  setInterval(simulateLiveData, 1000);
+  setInterval(updateClock, 1000);
+  updateClock();
+}
+
+function doLogout() {
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+}
+
+// ─── Clock ────────────────────────────────────────────────
+function updateClock() {
+  const el = document.getElementById('current-time');
+  if(el) el.textContent = new Date().toLocaleTimeString('en-IN', {hour12:false});
+}
+
+// ─── Thresholds ───────────────────────────────────────────
+function updateRange(el, outId) {
+  const out = document.getElementById(outId);
+  if(out) out.textContent = el.value;
+}
+
+// ─── Time tabs ───────────────────────────────────────────
+function setTimeTab(el, range) {
+  document.querySelectorAll('.time-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
